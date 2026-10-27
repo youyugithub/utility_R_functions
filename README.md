@@ -818,6 +818,50 @@ NumericVector round_to_nearest_unique_baseline(
 ')
 
 
+Rcpp::cppFunction('
+NumericVector round_to_nearest_NOT_unique_baseline(
+    NumericVector x,
+    NumericVector v) {
+
+  int n = x.size();
+  int m = v.size();
+  if (m == 0) stop("v is empty");
+
+  NumericVector out = clone(x);
+  int keep_baseline = -1;
+
+  // Step 1: identify baseline (largest x <= 0)
+  for (int i = 0; i < n; i++) {
+    if (NumericVector::is_na(x[i])) continue;
+    if (x[i] <= 0.0 && (keep_baseline == -1 || x[i] > x[keep_baseline])) {
+      keep_baseline = i;
+    }
+  }
+
+  // Step 2: round positive observations after baseline
+  for (int i = 0; i < n; i++) {
+    if (NumericVector::is_na(x[i])) continue;
+    if (i == keep_baseline) {
+      out[i] = 0.0;
+      continue;
+    }
+    if (x[i] <= 0.0) continue;
+    int best_j = 0;
+    double best_d = std::abs(x[i] - v[0]);
+    for (int j = 1; j < m; j++) {
+      double d = std::abs(x[i] - v[j]);
+      if (d < best_d) {
+        best_d = d;
+        best_j = j;
+      }
+    }
+    out[i] = v[best_j];
+  }
+  return out;
+}
+')
+
+
 ```
 
 
