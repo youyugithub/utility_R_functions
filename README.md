@@ -1144,3 +1144,45 @@ double logrank_cpp(
 }
 ')
 ```
+
+### verify log rank test behavior
+```
+df_check <- data.frame(
+  time = sample(1:100, 200, replace = TRUE),
+  status = rbinom(200, 1, 0.4),
+  treat = sample(rep(0:1, each = 100)))
+
+z_cpp <- logrank_cpp(
+  df_check$time,
+  df_check$status,
+  df_check$treat,
+  tie_correction = FALSE)
+
+z_cpp2 <- logrank_cpp(
+  df_check$time,
+  df_check$status,
+  df_check$treat,
+  tie_correction = TRUE)
+
+fit_c <- coxph(
+  Surv(time, status) ~ treat,
+  data = df_check,
+  ties = "breslow")
+
+fit_s <- survdiff(
+  Surv(time, status) ~ treat,
+  data = df_check,
+  rho = 0)
+
+z_survdiff <- (fit_s$obs[2] - fit_s$exp[2]) /sqrt(fit_s$var[2, 2])
+z_cox_score <- sign(coef(fit_c)) * sqrt(fit_c$score)
+z_cox_wald <- coef(fit_c) / sqrt(diag(vcov(fit_c)))
+
+c(
+  z_cpp = z_cpp,
+  z_cox_score = unname(z_cox_score),
+  z_cox_wald = unname(z_cox_wald),
+  z_cpp2=z_cpp2,
+  z_survdiff=z_survdiff)
+
+```
