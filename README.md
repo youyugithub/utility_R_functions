@@ -1056,6 +1056,7 @@ LogicalVector ever(LogicalVector x) {
 ')
 ```
 
+## fast log rank test
 
 ```
 cppFunction(
