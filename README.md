@@ -1055,3 +1055,91 @@ LogicalVector ever(LogicalVector x) {
 }
 ')
 ```
+
+
+```
+cppFunction(
+  includes = '
+    #include <algorithm>
+    #include <vector>
+    #include <numeric>
+    #include <cmath>
+  ',
+  plugins = "cpp11",
+  code = '
+double logrank_cpp(
+    NumericVector time,
+    IntegerVector event,
+    IntegerVector treat,
+    bool tie_correction = true) {
+
+  int n = time.size();
+
+  // ==========================================================
+  // Sort indices by decreasing survival time
+  // ==========================================================
+
+  std::vector<int> idx(n);
+  std::iota(idx.begin(), idx.end(), 0);
+
+  std::sort(idx.begin(), idx.end(),
+            [&](int a, int b) {
+              return time[a] > time[b];
+            });
+
+  // ==========================================================
+  // Calculate score and variance
+  // ==========================================================
+
+  double Y = 0.0;
+  double Y1 = 0.0;
+  double U = 0.0;
+  double V = 0.0;
+
+  int i = 0;
+
+  while (i < n) {
+
+    double current_time = time[idx[i]];
+
+    double d = 0.0;
+    double d1 = 0.0;
+
+    // Process observations with identical survival times
+    while (i < n && time[idx[i]] == current_time) {
+
+      int k = idx[i];
+
+      Y += 1.0;
+      Y1 += treat[k];
+
+      d += event[k];
+      d1 += event[k] * treat[k];
+
+      ++i;
+    }
+
+    if (d > 0.0) {
+
+      double p = Y1 / Y;
+
+      U += d1 - d * p;
+
+      double v = d * p * (1.0 - p);
+
+      if (tie_correction) {
+        v *= (Y > 1.0) ? (Y - d) / (Y - 1.0) : 0.0;
+      }
+
+      V += v;
+    }
+  }
+
+  // ==========================================================
+  // Return signed Z-statistic
+  // ==========================================================
+
+  return V > 0.0 ? U / std::sqrt(V) : NA_REAL;
+}
+')
+```
