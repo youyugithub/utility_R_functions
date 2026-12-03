@@ -1023,3 +1023,17 @@ Rcpp::List wilcox_weighted_cpp(Rcpp::NumericVector y,
 }
 ')
 ```
+
+```
+cppFunction('
+LogicalVector ever(LogicalVector x) {
+  int n = x.size();
+  int i = 0;
+
+  while (i < n && x[i] == NA_LOGICAL) i++;
+  for (; i < n && x[i] != TRUE; i++) x[i] = FALSE;
+  std::fill(x.begin() + i, x.end(), TRUE);
+  return x;
+}
+')
+```
