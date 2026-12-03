@@ -1025,6 +1025,8 @@ Rcpp::List wilcox_weighted_cpp(Rcpp::NumericVector y,
 ```
 
 ```
+## ever version 1
+### keep trailing NA:
 cppFunction('
 LogicalVector ever(LogicalVector x) {
   int n = x.size();
@@ -1034,6 +1036,22 @@ LogicalVector ever(LogicalVector x) {
   for (; i < n && x[i] != TRUE; i++) x[i] = FALSE;
   std::fill(x.begin() + i, x.end(), TRUE);
   return x;
+}
+')
+
+## ever version 2
+### only true and false
+cppFunction('
+LogicalVector ever(LogicalVector x) {
+  R_xlen_t n = x.size();
+  LogicalVector y(n, FALSE);
+  for (R_xlen_t i = 0; i < n; i++) {
+    if (x[i] == TRUE) {
+      std::fill(y.begin() + i, y.end(), TRUE);
+      break;
+    }
+  }
+  return y;
 }
 ')
 ```
